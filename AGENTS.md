@@ -1,0 +1,26 @@
+# AppShellKit
+
+The frame my Mac apps share: the Sparkle updater, the app's language and its picker, and window behavior. It
+replaces the copies of `Updater.swift`, `AppLanguage.swift` and `WindowBehavior.swift` that `sync-mac-tools` kept
+in step. A change here reaches every app at its next package update, so keep the API stable and additive.
+
+Shared rules for how every project is laid out and named:
+@~/.claude/project-layout.md
+
+## Layout
+
+- `Sources/AppShellKit/` AppKit and SwiftUI, no Sparkle: `AppShell` (test run, version), `AppLanguage`,
+  `LanguagePicker`, `WindowBehavior` (`noInitialFocus`, `fitsContent`). Strings in `Resources/Localizable.xcstrings`.
+- `Sources/AppShellUpdates/` Sparkle: `AppUpdater`, `UpdatesSection`, `CheckForUpdatesButton`. Re-exports AppShellKit.
+- `Tests/AppShellKitTests/` Swift Testing: language matching and saving, when Sparkle may start.
+
+## Rules
+
+- A test run (`APP_STORE` set) never changes a real setting, never relaunches, never starts Sparkle.
+- Every string the kit shows comes from its own catalog with `bundle: .module`, in English and French.
+- Add a test for every change. `swift build && swift test` pass with no warnings, then CI on macOS.
+- Release: tag `x.y.z` and push the tag; apps use `from:`.
+
+## Git
+
+Commit after each working change, with a message that says what an app can now do.

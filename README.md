@@ -1,0 +1,100 @@
+# AppShellKit
+
+> [Version française](README.fr.md)
+
+The frame my Mac apps share. It gathers what each app copied (and `sync-mac-tools` kept in step by hand): the
+Sparkle updater, the System / English / Français language choice, and window behavior.
+
+- **AppShellKit**: `AppLanguage` (the app's own language, read from and saved to its own defaults domain, relaunch),
+  `LanguagePicker` (the Language section of Settings), `noInitialFocus()` and `fitsContent(max:)`, `Locale.app`,
+  `AppShell.isTestRun`. No Sparkle.
+- **AppShellUpdates**: `AppUpdater` (Sparkle, off without a key and a feed, in a test run, or in Debug; a relaunch
+  waits while the app is busy), `UpdatesSection` and `CheckForUpdatesButton`. Re-exports AppShellKit.
+
+macOS 14 or later (`fitsContent`: macOS 15). English and French.
+
+## Add it to an app
+
+SwiftPM (`Package.swift`):
+
+```swift
+.package(url: "https://github.com/matguitarist/AppShellKit", from: "0.1.0"),
+// in the app target:
+.product(name: "AppShellUpdates", package: "AppShellKit"),   // or "AppShellKit" for an app without Sparkle
+```
+
+XcodeGen (`project.yml`):
+
+```yaml
+packages:
+  AppShellKit:
+    url: https://github.com/matguitarist/AppShellKit
+    from: 0.1.0
+targets:
+  App:
+    dependencies:
+      - package: AppShellKit
+        product: AppShellUpdates
+```
+
+The app's own Sparkle dependency can go: AppShellUpdates brings it. A SwiftPM app still copies
+`Sparkle.framework` into `Contents/Frameworks` in its `build.sh`, as before.
+
+## Language
+
+```swift
+import AppShellKit
+
+Form {
+    Section("General") { LanguagePicker() }   // keeps and saves the choice itself
+}
+
+// Or the app's model keeps it:
+var language = AppLanguage.current { didSet { if language != oldValue { language.apply() } } }
+LanguagePicker(selection: $model.language)
+
+Text(date, format: .dateTime.locale(.app))   // dates in the app's language, not the Mac's
+```
+
+The choices are the app's own localizations (`Bundle.main.localizations`), each named in itself. A test run
+(`APP_STORE` set) never saves the choice and never relaunches.
+
+## Updates
+
+```swift
+import AppShellUpdates
+
+@main struct MyApp: App {
+    init() {
+        #if DEBUG
+        AppUpdater.isAllowed = false
+        #endif
+        _ = AppUpdater.shared            // starts Sparkle's daily checks
+    }
+    var body: some Scene {
+        WindowGroup { ContentView() }
+            .commands { CommandGroup(after: .appInfo) { CheckForUpdatesButton() } }
+        Settings { Form { UpdatesSection() }.formStyle(.grouped) }
+    }
+}
+
+AppUpdater.shared.isBusy = { model.isChangingPhone }   // an install waits until it's done
+```
+
+Sparkle starts only with a real `SUPublicEDKey` (not a `__PLACEHOLDER__`), a `SUFeedURL` or `APP_FEED_URL`, a
+real .app, and no `APP_STORE`. `APP_FEED_URL` points an update test at a local server.
+
+## Windows
+
+```swift
+ContentView().noInitialFocus()          // no focus ring until a click or Tab
+Form { … }.fitsContent(max: 560)        // a Settings page as tall as its content
+```
+
+## Tests
+
+`swift test`.
+
+## License
+
+MIT
