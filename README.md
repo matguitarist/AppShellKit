@@ -6,7 +6,8 @@ The frame my Mac apps share. It gathers what each app copied (and `sync-mac-tool
 Sparkle updater, the System / English / Français language choice, and window behavior.
 
 - **AppShellKit**: `AppLanguage` (the app's own language, read from and saved to its own defaults domain, relaunch),
-  `LanguagePicker` (the Language section of Settings), `noInitialFocus()` and `fitsContent(max:)`, `Locale.app`,
+  `LanguagePicker` (the Language section of Settings), `noInitialFocus()` and `fitsContent(max:)`, the layout
+  probes (`gridArea`, `gridProbe`, `GridProbes`, `GridOverlay`), `Locale.app`,
   `AppShell.isTestRun`. No Sparkle.
 - **AppShellUpdates**: `AppUpdater` (Sparkle, off without a key and a feed, in a test run, or in Debug; a relaunch
   waits while the app is busy), `UpdatesSection` and `CheckForUpdatesButton`. Re-exports AppShellKit.
@@ -90,6 +91,19 @@ real .app, and no `APP_STORE`. `APP_FEED_URL` points an update test at a local s
 ContentView().noInitialFocus()          // no focus ring until a click or Tab
 Form { … }.fitsContent(max: 560)        // a Settings page as tall as its content
 ```
+
+## Layout probes
+
+```swift
+Text(title).gridProbe("title", area: "page")         // checked: on the grid, inside the area's inset
+VStack { … }.gridArea("page", inset: Space.margin)  // the app's own spacing scale stays in its UI/Grid.swift
+
+WindowGroup { ContentView().overlay { if GridOverlay.enabled { GridOverlay(unit: 8) } } }   // APP_GRID=1
+SnapshotRun.requested(layout: { GridProbes.shared.write(to: $0.path, window: $1) })     // <page>-layout.json
+```
+
+Probes only record in a snapshot run (`APP_SNAPSHOT`) or with `APP_GRID=1`; otherwise they cost nothing.
+`tools/check-layout.swift` reads the files.
 
 ## Tests
 

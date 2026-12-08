@@ -10,7 +10,8 @@ Shared rules for how every project is laid out and named:
 ## Layout
 
 - `Sources/AppShellKit/` AppKit and SwiftUI, no Sparkle: `AppShell` (test run, version), `AppLanguage`,
-  `LanguagePicker`, `WindowBehavior` (`noInitialFocus`, `fitsContent`). Strings in `Resources/Localizable.xcstrings`.
+  `LanguagePicker`, `WindowBehavior` (`noInitialFocus`, `fitsContent`), `GridProbes` (`gridArea`, `gridProbe`,
+  `GridOverlay`; the app keeps its `Space` scale). Strings in `Resources/Localizable.xcstrings`.
 - `Sources/AppShellUpdates/` Sparkle: `AppUpdater`, `UpdatesSection`, `CheckForUpdatesButton`. Re-exports AppShellKit.
 - `Tests/AppShellKitTests/` Swift Testing: language matching and saving, when Sparkle may start.
 
