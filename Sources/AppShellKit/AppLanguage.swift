@@ -70,15 +70,30 @@ public struct AppLanguage: Hashable, Sendable {
         }
     }
 
-    /// Opens a new copy of the app, which starts in the chosen language, and quits this one.
-    /// Never in test and snapshot runs.
+    /// Opens a new copy of the app, which starts in the chosen language, and quits this one once the new copy
+    /// opened. When it can't open, this copy keeps running and `onFailure` gets the error (by default an alert
+    /// that says why). Never in test and snapshot runs.
     @MainActor
-    public static func relaunch() {
+    public static func relaunch(onFailure: @escaping @MainActor @Sendable (any Error) -> Void = { error in
+        NSAlert(error: error).runModal()
+    }) {
         guard !AppShell.isTestRun() else { return }
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.createsNewApplicationInstance = true
-        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { _, _ in
-            DispatchQueue.main.async { NSApp.terminate(nil) }
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { _, error in
+            Task { @MainActor in
+                finishRelaunch(error: error, terminate: { NSApp.terminate(nil) }, onFailure: onFailure)
+            }
+        }
+    }
+
+    /// Quits only when the new copy opened; otherwise reports why and keeps this copy running.
+    @MainActor
+    static func finishRelaunch(error: (any Error)?, terminate: () -> Void, onFailure: (any Error) -> Void) {
+        if let error {
+            onFailure(error)
+        } else {
+            terminate()
         }
     }
 }

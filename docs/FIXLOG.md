@@ -1,5 +1,14 @@
 # Fix log
 
+## 2026-12-09 Changing the language quit the app without reopening it
+
+Symptom: after picking a language and Relaunch, the app closed and no new copy appeared when macOS refused to
+open it (app moved, translocated, or quarantined).
+Cause: `AppLanguage.relaunch` ignored the error passed to `openApplication`'s completion and always terminated.
+Fix: `AppLanguage.finishRelaunch` terminates only without an error; otherwise `relaunch(onFailure:)` reports it,
+by default with `NSAlert(error:)`.
+Rule: Never quit, delete or replace the old thing in a completion handler until its error says the new one exists.
+
 ## 2026-12-09 Sparkle started with the template's placeholder feed
 
 Symptom: an app built from the template with `SUFeedURL` still `__FEED__` started Sparkle, which then failed every

@@ -1,5 +1,5 @@
-import AppShellKit
 import Foundation
+@testable import AppShellKit
 import Testing
 
 struct AppLanguageTests {
@@ -42,6 +42,27 @@ struct AppLanguageTests {
             AppLanguage.system.apply(defaults: defaults)
             #expect(defaults.persistentDomain(forName: name)?["AppleLanguages"] == nil)
         }
+    }
+}
+
+@MainActor
+struct RelaunchTests {
+    struct OpenFailed: Error {}
+
+    @Test func aFailedReopenKeepsTheAppRunningAndSaysWhy() {
+        var terminated = false
+        var reported: Error?
+        AppLanguage.finishRelaunch(error: OpenFailed(), terminate: { terminated = true }, onFailure: { reported = $0 })
+        #expect(!terminated)
+        #expect(reported is OpenFailed)
+    }
+
+    @Test func aSuccessfulReopenQuitsThisCopy() {
+        var terminated = false
+        var reported: Error?
+        AppLanguage.finishRelaunch(error: nil, terminate: { terminated = true }, onFailure: { reported = $0 })
+        #expect(terminated)
+        #expect(reported == nil)
     }
 }
 

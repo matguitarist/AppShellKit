@@ -58,7 +58,8 @@ Text(date, format: .dateTime.locale(.app))   // dates in the app's language, not
 ```
 
 The choices are the app's own localizations (`Bundle.main.localizations`), each named in itself. A test run
-(`APP_STORE` set) never saves the choice and never relaunches.
+(`APP_STORE` set) never saves the choice and never relaunches. `AppLanguage.relaunch()` quits only once the new
+copy opened; when it can't open, the app keeps running and shows why (pass `onFailure:` to report it yourself).
 
 ## Updates
 
