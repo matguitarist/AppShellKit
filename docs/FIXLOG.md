@@ -1,5 +1,13 @@
 # Fix log
 
+## 2026-12-09 Sparkle ran in Debug builds the README said kept it off
+
+Symptom: a Debug build of an app that didn't set `AppUpdater.isAllowed = false` looked for updates and could offer
+to replace itself with the released version, though the README says updates are off in Debug.
+Cause: `AppUpdater.isAllowed` defaulted to true; only apps that copied the README's `#if DEBUG` line were off.
+Fix: `isAllowed` defaults to `!isDebugBuild` (the kit is built in the app's configuration); an app can still set it.
+Rule: A promise in the docs is kept by the code's default, not by a line every caller must remember to copy.
+
 ## 2026-12-09 Settings > Updates kept an old "Last checked" and toggle while open
 
 Symptom: with Settings open, Check Now or a scheduled check left "Last checked …" at the old time, and the

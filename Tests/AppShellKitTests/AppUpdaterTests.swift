@@ -97,3 +97,14 @@ struct UpdaterRefreshTests {
         #expect(!updater.canCheckForUpdates)
     }
 }
+
+@MainActor
+struct DebugBuildTests {
+    @Test func updatesAreOffInADebugBuildUntilTheAppAllowsThem() {
+        #if DEBUG
+        #expect(!AppUpdater.isAllowed)
+        #else
+        #expect(AppUpdater.isAllowed)
+        #endif
+    }
+}

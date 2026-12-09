@@ -7,12 +7,20 @@ import Sparkle
 /// with the project's EdDSA key (`SUPublicEDKey`).
 ///
 /// Sparkle starts only when it can work: a real key and a feed in Info.plist, a real .app, not a test run, and
-/// `isAllowed` (set it to false before first use in Debug builds). `APP_FEED_URL` replaces the feed, to try an update
-/// from a local server before publishing it.
+/// `isAllowed` (false in a Debug build). `APP_FEED_URL` replaces the feed, to try an update from a local server
+/// before publishing it.
 @MainActor @Observable
 public final class AppUpdater: NSObject {
-    /// Set to false before `shared` is first used to keep Sparkle off, as in a Debug build.
-    public static var isAllowed = true
+    /// Whether Sparkle may start. False in a Debug build (SwiftPM and Xcode build the kit in the app's configuration),
+    /// true otherwise. Set it before `shared` is first used: true to try updates from a Debug build, false to keep
+    /// Sparkle off in another build.
+    public static var isAllowed = !isDebugBuild
+
+    #if DEBUG
+    nonisolated static let isDebugBuild = true
+    #else
+    nonisolated static let isDebugBuild = false
+    #endif
 
     public static let shared = AppUpdater()
 

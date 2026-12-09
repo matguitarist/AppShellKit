@@ -68,10 +68,7 @@ import AppShellUpdates
 
 @main struct MyApp: App {
     init() {
-        #if DEBUG
-        AppUpdater.isAllowed = false
-        #endif
-        _ = AppUpdater.shared            // starts Sparkle's daily checks
+        _ = AppUpdater.shared            // starts Sparkle's daily checks (not in a Debug build)
     }
     var body: some Scene {
         WindowGroup { ContentView() }
@@ -84,7 +81,11 @@ AppUpdater.shared.isBusy = { model.isChangingPhone }   // an install waits until
 ```
 
 Sparkle starts only with a real `SUPublicEDKey` (not a `__PLACEHOLDER__`), a real `SUFeedURL` (an http or https
-URL with no `__FEED__` placeholder in it) or `APP_FEED_URL`, a real .app, and no `APP_STORE`. `APP_FEED_URL` points an update test at a local server.
+URL with no `__FEED__` placeholder in it) or `APP_FEED_URL`, a real .app, no `APP_STORE`, and `AppUpdater.isAllowed`,
+which is false in a Debug build (the kit builds in the app's configuration) and true otherwise; set it before
+`AppUpdater.shared` to try updates from a Debug build. `APP_FEED_URL` points an update test at a local server.
+`UpdatesSection` follows Sparkle while Settings is open: a check updates "Last checked", and its toggle follows
+Sparkle's own prompt.
 
 ## Windows
 
