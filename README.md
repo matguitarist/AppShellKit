@@ -60,6 +60,8 @@ Text(date, format: .dateTime.locale(.app))   // dates in the app's language, not
 The choices are the app's own localizations (`Bundle.main.localizations`), each named in itself. A test run
 (`APP_STORE` set) never saves the choice and never relaunches. `AppLanguage.relaunch()` quits only once the new
 copy opened; when it can't open, the app keeps running and shows why (pass `onFailure:` to report it yourself).
+`AppLanguage.atLaunch`, what this run uses, is kept from the app's first read of its language or its first
+`apply()`, so Restart Now appears even when the app saved a new choice before Settings opened.
 
 ## Updates
 
