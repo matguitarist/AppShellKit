@@ -19,7 +19,7 @@ macOS 14 or later (`fitsContent`: macOS 15). English and French.
 SwiftPM (`Package.swift`):
 
 ```swift
-.package(url: "https://github.com/matguitarist/AppShellKit", from: "0.2.0"),
+.package(url: "https://github.com/matguitarist/AppShellKit", from: "0.3.0"),
 // in the app target:
 .product(name: "AppShellUpdates", package: "AppShellKit"),   // or "AppShellKit" for an app without Sparkle
 ```
@@ -30,7 +30,7 @@ XcodeGen (`project.yml`):
 packages:
   AppShellKit:
     url: https://github.com/matguitarist/AppShellKit
-    from: 0.2.0
+    from: 0.3.0
 targets:
   App:
     dependencies:
