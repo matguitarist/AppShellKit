@@ -82,8 +82,8 @@ import AppShellUpdates
 AppUpdater.shared.isBusy = { model.isChangingPhone }   // an install waits until it's done
 ```
 
-Sparkle starts only with a real `SUPublicEDKey` (not a `__PLACEHOLDER__`), a `SUFeedURL` or `APP_FEED_URL`, a
-real .app, and no `APP_STORE`. `APP_FEED_URL` points an update test at a local server.
+Sparkle starts only with a real `SUPublicEDKey` (not a `__PLACEHOLDER__`), a real `SUFeedURL` (an http or https
+URL with no `__FEED__` placeholder in it) or `APP_FEED_URL`, a real .app, and no `APP_STORE`. `APP_FEED_URL` points an update test at a local server.
 
 ## Windows
 

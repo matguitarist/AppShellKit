@@ -27,6 +27,15 @@ struct AppUpdaterTests {
         #expect(AppUpdater.isReady(info: info, bundleURL: app, env: ["APP_FEED_URL": "http://127.0.0.1:8000/appcast.xml"]))
     }
 
+    @Test func offWithAPlaceholderFeed() {
+        var info = ready
+        for feed in ["__FEED__", "__SUFeedURL__", "https://github.com/__OWNER__/__REPO__/releases/latest/download/appcast.xml", "appcast.xml"] {
+            info["SUFeedURL"] = feed
+            #expect(!AppUpdater.isReady(info: info, bundleURL: app, env: [:]), "\(feed)")
+        }
+        #expect(AppUpdater.isReady(info: info, bundleURL: app, env: ["APP_FEED_URL": "http://127.0.0.1:8000/appcast.xml"]))
+    }
+
     @Test func offOutsideAnApp() {
         #expect(!AppUpdater.isReady(info: ready, bundleURL: URL(fileURLWithPath: "/tmp/.build/debug"), env: [:]))
     }

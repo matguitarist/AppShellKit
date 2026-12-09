@@ -41,15 +41,23 @@ public final class AppUpdater: NSObject {
     }
 
     /// Whether Sparkle can work for this app: a real public key (not empty, not a "__KEY__" placeholder), a feed
-    /// (Info.plist's or `APP_FEED_URL`), a real .app, and not a test run.
+    /// (Info.plist's http or https URL with no "__FEED__" placeholder in it, or `APP_FEED_URL`), a real .app, and not
+    /// a test run.
     public nonisolated static func isReady(info: [String: Any], bundleURL: URL,
                                            env: [String: String] = ProcessInfo.processInfo.environment) -> Bool {
         let key = info["SUPublicEDKey"] as? String ?? ""
         let feed = info["SUFeedURL"] as? String ?? ""
         return !AppShell.isTestRun(env: env)
             && !key.isEmpty && !key.hasPrefix("__")
-            && (!feed.isEmpty || testFeed(env: env) != nil)
+            && (isRealFeed(feed) || testFeed(env: env) != nil)
             && bundleURL.pathExtension == "app"
+    }
+
+    /// An http or https URL with a host and no "__PLACEHOLDER__" left from the app template.
+    nonisolated static func isRealFeed(_ feed: String) -> Bool {
+        guard !feed.contains("__"), let url = URL(string: feed), let scheme = url.scheme?.lowercased(),
+              scheme == "https" || scheme == "http", !(url.host ?? "").isEmpty else { return false }
+        return true
     }
 
     private func refreshCanCheck() {
