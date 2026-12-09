@@ -1,5 +1,12 @@
 # Fix log
 
+## 2026-12-09 Layout probes recorded with an empty APP_SNAPSHOT
+
+Symptom: a run with `APP_SNAPSHOT=` (empty) turned the layout probes on, though AppTestKit saw no snapshot run.
+Cause: `GridProbes.enabled` tested `APP_SNAPSHOT != nil` while AppTestKit's `SnapshotRequest` wants a non-empty value.
+Fix: `AppShell.isSnapshotRun` (non-empty, as AppTestKit), used by `GridProbes.enabled`.
+Rule: Read each environment switch in one function per kit, with the same empty-means-unset rule as AppTestKit.
+
 ## 2026-12-09 Changing the language quit the app without reopening it
 
 Symptom: after picking a language and Relaunch, the app closed and no new copy appeared when macOS refused to

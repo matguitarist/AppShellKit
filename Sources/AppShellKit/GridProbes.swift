@@ -25,7 +25,7 @@ public extension View {
 public final class GridProbes {
     public static let shared = GridProbes()
     /// On in a snapshot run and with APP_GRID=1; otherwise the modifiers do nothing.
-    public static let enabled = ProcessInfo.processInfo.environment["APP_SNAPSHOT"] != nil || GridOverlay.enabled
+    public static let enabled = AppShell.isSnapshotRun() || GridOverlay.enabled
 
     public enum Kind: String, Codable, Sendable { case area, probe }
 

@@ -72,4 +72,10 @@ struct AppShellTests {
         #expect(!AppShell.isTestRun(env: ["APP_STORE": ""]))
         #expect(!AppShell.isTestRun(env: [:]))
     }
+
+    @Test func aSnapshotRunNeedsANonEmptyAppSnapshot() {
+        #expect(AppShell.isSnapshotRun(env: ["APP_SNAPSHOT": "/tmp/shots"]))
+        #expect(!AppShell.isSnapshotRun(env: ["APP_SNAPSHOT": ""]))
+        #expect(!AppShell.isSnapshotRun(env: [:]))
+    }
 }

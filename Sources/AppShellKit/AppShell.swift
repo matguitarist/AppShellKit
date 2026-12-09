@@ -8,6 +8,12 @@ public enum AppShell {
         !(env["APP_STORE"] ?? "").isEmpty
     }
 
+    /// True when `APP_SNAPSHOT` names a folder: a snapshot run. An empty value is no snapshot run, as in AppTestKit's
+    /// `SnapshotRequest`.
+    public static func isSnapshotRun(env: [String: String] = ProcessInfo.processInfo.environment) -> Bool {
+        !(env["APP_SNAPSHOT"] ?? "").isEmpty
+    }
+
     /// The app's version from its Info.plist ("1.4.2"), or "?" when there is none (a test run of the package).
     public static var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"

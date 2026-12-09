@@ -8,7 +8,7 @@ Sparkle updater, the System / English / Français language choice, and window be
 - **AppShellKit**: `AppLanguage` (the app's own language, read from and saved to its own defaults domain, relaunch),
   `LanguagePicker` (the Language section of Settings), `noInitialFocus()` and `fitsContent(max:)`, the layout
   probes (`gridArea`, `gridProbe`, `GridProbes`, `GridOverlay`), `Locale.app`,
-  `AppShell.isTestRun`. No Sparkle.
+  `AppShell.isTestRun`, `AppShell.isSnapshotRun`. No Sparkle.
 - **AppShellUpdates**: `AppUpdater` (Sparkle, off without a key and a feed, in a test run, or in Debug; a relaunch
   waits while the app is busy), `UpdatesSection` and `CheckForUpdatesButton`. Re-exports AppShellKit.
 
@@ -103,7 +103,8 @@ WindowGroup { ContentView().overlay { if GridOverlay.enabled { GridOverlay(unit:
 SnapshotRun.requested(layout: { GridProbes.shared.write(to: $0.path, window: $1) })     // <page>-layout.json
 ```
 
-Probes only record in a snapshot run (`APP_SNAPSHOT`) or with `APP_GRID=1`; otherwise they cost nothing.
+Probes only record in a snapshot run (`APP_SNAPSHOT` set to a folder, `AppShell.isSnapshotRun`; empty is no run) or
+with `APP_GRID=1`; otherwise they cost nothing.
 `tools/check-layout.swift` reads the files.
 
 ## Tests
