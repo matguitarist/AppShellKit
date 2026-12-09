@@ -1,25 +1,22 @@
 import AppShellKit
 import SwiftUI
 
-/// Settings > Updates: automatic checks, when Sparkle last looked, the app's version and Check Now.
+/// Settings > Updates: automatic checks, when Sparkle last looked, the app's version and Check Now. The toggle and
+/// "Last checked" follow Sparkle while the window is open.
 ///
 ///     Form { UpdatesSection() }
 public struct UpdatesSection: View {
     @State private var updater = AppUpdater.shared
-    @State private var automatic = AppUpdater.shared.automaticallyChecks
 
     public init() {}
 
     public var body: some View {
         Section {
-            Toggle(isOn: $automatic) {
+            Toggle(isOn: $updater.automaticallyChecks) {
                 Text("Check for updates automatically", bundle: .module)
                 Text(note)
             }
             .disabled(!updater.isAvailable)
-            .onChange(of: automatic) { _, new in
-                if updater.isAvailable { updater.automaticallyChecks = new }
-            }
             LabeledContent {
                 Button {
                     updater.checkForUpdates()

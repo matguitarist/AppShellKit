@@ -20,13 +20,18 @@ public final class AppUpdater: NSObject {
     public let isAvailable: Bool
     /// False while Sparkle is already checking or installing.
     public private(set) var canCheckForUpdates = false
+    /// When Sparkle last looked for an update, or nil before the first check. Follows Sparkle, so a check made while
+    /// Settings is open shows there at once.
+    public private(set) var lastCheck: Date?
+    private var checksAutomatically = false
 
     /// True while the app is in the middle of something an update must not cut off (changing a phone, a running
     /// game). A relaunch to install then waits until it's false.
     @ObservationIgnored public var isBusy: @MainActor () -> Bool = { false }
 
     @ObservationIgnored private var controller: SPUStandardUpdaterController?
-    @ObservationIgnored private var observation: NSKeyValueObservation?
+    @ObservationIgnored private var settings: (any NSObject & UpdaterSettings)?
+    @ObservationIgnored private var observer: KeyObserver?
     @ObservationIgnored private var pendingRelaunch: (() -> Void)?
 
     private override init() {
@@ -35,9 +40,31 @@ public final class AppUpdater: NSObject {
         guard isAvailable else { return }
         let controller = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: self, userDriverDelegate: nil)
         self.controller = controller
-        observation = controller.updater.observe(\.canCheckForUpdates, options: [.initial, .new]) { [weak self] _, _ in
-            Task { @MainActor in self?.refreshCanCheck() }
+        watch(controller.updater)
+    }
+
+    /// An updater driven by `settings` alone, for tests: no Sparkle, no window.
+    init(settings: some NSObject & UpdaterSettings) {
+        isAvailable = true
+        super.init()
+        watch(settings)
+    }
+
+    /// Follows Sparkle's KVO-compliant properties, so the Updates section and the menu item refresh as they change.
+    private func watch(_ settings: some NSObject & UpdaterSettings) {
+        self.settings = settings
+        observer = KeyObserver(settings, keys: [
+            #keyPath(UpdaterSettings.canCheckForUpdates),
+            #keyPath(UpdaterSettings.lastUpdateCheckDate),
+            #keyPath(UpdaterSettings.automaticallyChecksForUpdates),
+        ]) { [weak self] in
+            if Thread.isMainThread {
+                MainActor.assumeIsolated { self?.refresh() }
+            } else {
+                Task { @MainActor in self?.refresh() }
+            }
         }
+        refresh()
     }
 
     /// Whether Sparkle can work for this app: a real public key (not empty, not a "__KEY__" placeholder), a feed
@@ -60,8 +87,13 @@ public final class AppUpdater: NSObject {
         return true
     }
 
-    private func refreshCanCheck() {
-        canCheckForUpdates = controller?.updater.canCheckForUpdates ?? false
+    private func refresh() {
+        guard let settings else { return }
+        if canCheckForUpdates != settings.canCheckForUpdates { canCheckForUpdates = settings.canCheckForUpdates }
+        if lastCheck != settings.lastUpdateCheckDate { lastCheck = settings.lastUpdateCheckDate }
+        if checksAutomatically != settings.automaticallyChecksForUpdates {
+            checksAutomatically = settings.automaticallyChecksForUpdates
+        }
     }
 
     /// Shows Sparkle's window and looks for a new version now.
@@ -69,15 +101,14 @@ public final class AppUpdater: NSObject {
         controller?.checkForUpdates(nil)
     }
 
-    /// When Sparkle last looked for an update, or nil before the first check.
-    public var lastCheck: Date? {
-        controller?.updater.lastUpdateCheckDate
-    }
-
-    /// Sparkle's own setting, kept in the app's defaults.
+    /// Sparkle's own setting, kept in the app's defaults. Follows Sparkle when it changes elsewhere.
     public var automaticallyChecks: Bool {
-        get { controller?.updater.automaticallyChecksForUpdates ?? false }
-        set { controller?.updater.automaticallyChecksForUpdates = newValue }
+        get { checksAutomatically }
+        set {
+            guard let settings else { return }
+            settings.automaticallyChecksForUpdates = newValue
+            refresh()
+        }
     }
 
     nonisolated static func testFeed(env: [String: String] = ProcessInfo.processInfo.environment) -> String? {
@@ -96,6 +127,39 @@ public final class AppUpdater: NSObject {
             pendingRelaunch = nil
             pending()
         }
+    }
+}
+
+/// What AppUpdater reads from Sparkle's SPUUpdater, each property KVO-compliant.
+@MainActor @objc protocol UpdaterSettings {
+    var canCheckForUpdates: Bool { get }
+    var lastUpdateCheckDate: Date? { get }
+    var automaticallyChecksForUpdates: Bool { get set }
+}
+
+extension SPUUpdater: UpdaterSettings {}
+
+/// Calls `changed` whenever one of `keys` changes on `object`, until it goes away.
+final class KeyObserver: NSObject, @unchecked Sendable {
+    private let object: NSObject
+    private let keys: [String]
+    private let changed: @Sendable () -> Void
+
+    init(_ object: NSObject, keys: [String], changed: @escaping @Sendable () -> Void) {
+        self.object = object
+        self.keys = keys
+        self.changed = changed
+        super.init()
+        for key in keys { object.addObserver(self, forKeyPath: key, options: [], context: nil) }
+    }
+
+    deinit {
+        for key in keys { object.removeObserver(self, forKeyPath: key) }
+    }
+
+    override func observeValue(forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey: Any]?,
+                               context: UnsafeMutableRawPointer?) {
+        changed()
     }
 }
 

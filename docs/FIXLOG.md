@@ -1,5 +1,17 @@
 # Fix log
 
+## 2026-12-09 Settings > Updates kept an old "Last checked" and toggle while open
+
+Symptom: with Settings open, Check Now or a scheduled check left "Last checked …" at the old time, and the
+"Check for updates automatically" toggle kept its old state when Sparkle's own prompt turned checks on or off.
+Cause: `AppUpdater.lastCheck` and `automaticallyChecks` read Sparkle on each call, so Observation saw no change, and
+`UpdatesSection` copied the toggle into its own `@State` once.
+Fix: `AppUpdater` observes `lastUpdateCheckDate` and `automaticallyChecksForUpdates` with KVO (`KeyObserver`), as it
+already did `canCheckForUpdates`, and keeps them in observed properties; the toggle binds to
+`updater.automaticallyChecks`.
+Rule: A SwiftUI view of another framework's state reads it through observed stored properties fed by that framework's
+notifications (KVO, a publisher), never through a computed getter or a `@State` copy.
+
 ## 2026-12-09 No Restart Now after the app saved a language before showing the picker
 
 Symptom: an app whose model saved a new language (`language.apply()`) before Settings first opened showed no
