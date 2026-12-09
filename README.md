@@ -54,7 +54,7 @@ Form {
 var language = AppLanguage.current { didSet { if language != oldValue { language.apply() } } }
 LanguagePicker(selection: $model.language)
 
-Text(date, format: .dateTime.locale(.app))   // dates in the app's language, not the Mac's
+Text(date, format: .dateTime.locale(.app))   // dates in the app's language, not the Mac's, with the region (fr-CA)
 ```
 
 The choices are the app's own localizations (`Bundle.main.localizations`), each named in itself. A test run

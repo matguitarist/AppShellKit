@@ -1,5 +1,16 @@
 # Fix log
 
+## 2026-12-09 Dates in Canadian French came out as France's
+
+Symptom: with "Français (Canada)" in the language list, `Text(date, format: .dateTime.locale(.app))` showed France's
+numeric dates (`09/12/2026`) instead of Canada's (`2026-12-09`).
+Cause: `Locale.app` built its locale from `Bundle.main.preferredLocalizations.first`, which is the app's
+localization ("fr"), not the language the person asked for ("fr-CA").
+Fix: `Locale.appIdentifier(localization:preferences:region:)` takes the first preferred language that is the
+localization, keeping its region, or adds the Mac's region to a bare language.
+Rule: A localization says which strings to load, not how to format; build a formatting locale from the person's
+language and region.
+
 ## 2026-12-09 Layout probes recorded with an empty APP_SNAPSHOT
 
 Symptom: a run with `APP_SNAPSHOT=` (empty) turned the layout probes on, though AppTestKit saw no snapshot run.

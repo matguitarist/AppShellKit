@@ -66,6 +66,31 @@ struct RelaunchTests {
     }
 }
 
+struct AppLocaleTests {
+    @Test func aRegionalPreferenceKeepsItsRegion() {
+        #expect(Locale.appIdentifier(localization: "fr", preferences: ["fr-CA", "en-CA"], region: "CA") == "fr-CA")
+        #expect(Locale.appIdentifier(localization: "fr", preferences: ["en-US", "fr_CA"], region: "US") == "fr-CA")
+        #expect(Locale.appIdentifier(localization: "pt-BR", preferences: ["pt-BR"], region: "BR") == "pt-BR")
+        #expect(Locale.appIdentifier(localization: "zh-Hant", preferences: ["zh-Hant-TW"], region: "TW") == "zh-Hant-TW")
+    }
+
+    @Test func aBareLanguageTakesTheMacsRegion() {
+        // French picked in the app on a Mac set to Canada: Canadian French dates, as macOS would format them.
+        #expect(Locale.appIdentifier(localization: "fr", preferences: ["fr"], region: "CA") == "fr-CA")
+        #expect(Locale.appIdentifier(localization: "fr", preferences: ["en-CA"], region: "CA") == "fr-CA")
+        #expect(Locale.appIdentifier(localization: "fr", preferences: ["fr"], region: nil) == "fr")
+    }
+
+    @Test func aRegionalLocalizationKeepsItsOwnRegion() {
+        #expect(Locale.appIdentifier(localization: "pt-BR", preferences: ["en-US"], region: "US") == "pt-BR")
+    }
+
+    @Test func noPreferenceMatchesNotAnotherLanguage() {
+        // "fr" must not match "fra" or "fr" inside another tag.
+        #expect(Locale.appIdentifier(localization: "fr", preferences: ["frr-DE"], region: "DE") == "fr-DE")
+    }
+}
+
 struct AppShellTests {
     @Test func aTestRunIsAnyAppStore() {
         #expect(AppShell.isTestRun(env: ["APP_STORE": "/tmp/x.store"]))

@@ -100,7 +100,24 @@ public struct AppLanguage: Hashable, Sendable {
 
 public extension Locale {
     /// The locale the app's text is in, for formatting that must match it (dates in a French window on an English Mac).
+    /// It keeps the region: "fr-CA" in the language list, or French picked in the app on a Mac set to Canada, formats
+    /// as Canadian French, not as France's.
     static var app: Locale {
-        Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+        Locale(identifier: appIdentifier(localization: Bundle.main.preferredLocalizations.first ?? "en",
+                                         preferences: Locale.preferredLanguages,
+                                         region: Locale.current.region?.identifier))
+    }
+
+    /// The first preferred language that is the app's localization, with its region ("fr-CA" for "fr"); without one,
+    /// the localization with the Mac's region; the localization alone when there is no region either.
+    static func appIdentifier(localization: String, preferences: [String], region: String?) -> String {
+        let localization = localization.replacingOccurrences(of: "_", with: "-")
+        let match = preferences
+            .map { $0.replacingOccurrences(of: "_", with: "-") }
+            .first { $0.caseInsensitiveCompare(localization) == .orderedSame
+                || $0.lowercased().hasPrefix(localization.lowercased() + "-") }
+        let identifier = match ?? localization
+        guard Locale(identifier: identifier).region == nil, let region, !region.isEmpty else { return identifier }
+        return identifier + "-" + region
     }
 }
