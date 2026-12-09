@@ -10,10 +10,20 @@ import Testing
         let probe = GridProbes.Probe(kind: .probe, name: "title", area: "page", edge: "lead", inset: 0, x: 20, y: 40, width: 100, height: 20)
         probes.update(probe, owner: old)
         probes.update(probe, owner: new)
-        probes.remove(kind: .probe, name: "title", owner: old)
+        probes.remove(kind: .probe, name: "title", area: "page", owner: old)
         #expect(probes.probes.count == 1)
-        probes.remove(kind: .probe, name: "title", owner: new)
+        probes.remove(kind: .probe, name: "title", area: "page", owner: new)
         #expect(probes.probes.isEmpty)
+    }
+
+    @Test func sameNameInTwoAreasKeepsBothFrames() {
+        let probes = GridProbes()
+        let list = UUID(), detail = UUID()
+        probes.update(.init(kind: .probe, name: "title", area: "list", edge: "lead", inset: 0, x: 20, y: 40, width: 100, height: 20), owner: list)
+        probes.update(.init(kind: .probe, name: "title", area: "detail", edge: "lead", inset: 0, x: 320, y: 40, width: 100, height: 20), owner: detail)
+        #expect(probes.probes.count == 2)
+        probes.remove(kind: .probe, name: "title", area: "list", owner: list)
+        #expect(probes.probes.values.map(\.area) == ["detail"])
     }
 
     @Test func layoutFileListsTheWindowAndEveryProbe() throws {

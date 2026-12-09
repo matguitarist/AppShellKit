@@ -48,14 +48,20 @@ public final class GridProbes {
 
     public init() {}
 
+    /// One entry per kind, area and name: the same probe name in two areas (a "title" in the list and in the
+    /// detail) keeps both frames.
+    static func key(kind: Kind, name: String, area: String) -> String {
+        "\(kind.rawValue):\(area):\(name)"
+    }
+
     func update(_ probe: Probe, owner: UUID) {
-        let key = "\(probe.kind.rawValue):\(probe.name)"
+        let key = Self.key(kind: probe.kind, name: probe.name, area: probe.area)
         probes[key] = probe
         owners[key] = owner
     }
 
-    func remove(kind: Kind, name: String, owner: UUID) {
-        let key = "\(kind.rawValue):\(name)"
+    func remove(kind: Kind, name: String, area: String, owner: UUID) {
+        let key = Self.key(kind: kind, name: name, area: area)
         guard owners[key] == owner else { return }
         probes[key] = nil
         owners[key] = nil
@@ -93,7 +99,7 @@ struct GridProbeModifier: ViewModifier {
                                                    x: frame.minX, y: frame.minY,
                                                    width: frame.width, height: frame.height), owner: owner)
                 }
-                .onDisappear { GridProbes.shared.remove(kind: kind, name: name, owner: owner) }
+                .onDisappear { GridProbes.shared.remove(kind: kind, name: name, area: area, owner: owner) }
         } else {
             content
         }
