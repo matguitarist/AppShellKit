@@ -45,6 +45,30 @@ struct AppLanguageTests {
     }
 }
 
+struct LaunchLanguageTests {
+    @Test func savingAChoiceLeavesTheLaunchLanguageAsItWas() throws {
+        // The picker compares the choice with atLaunch to offer Restart Now: a choice saved before atLaunch was
+        // first read must not become "what this run uses".
+        let name = "AppShellKitTests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let languages = AppLanguage.available(in: ["en", "fr"])
+        let launch = LaunchLanguage { AppLanguage.chosen(stored: defaults.stringArray(forKey: AppLanguage.key), among: languages) }
+        defaults.set(["fr"], forKey: AppLanguage.key)   // what the app was started with
+        AppLanguage(code: "en").apply(defaults: defaults, launch: launch, isTestRun: false)
+        #expect(defaults.stringArray(forKey: AppLanguage.key) == ["en"])
+        #expect(launch.value == AppLanguage(code: "fr"))
+    }
+
+    @Test func theLaunchLanguageIsReadOnce() {
+        var stored = AppLanguage(code: "fr")
+        let launch = LaunchLanguage { stored }
+        launch.capture()
+        stored = AppLanguage(code: "en")
+        #expect(launch.value == AppLanguage(code: "fr"))
+    }
+}
+
 @MainActor
 struct RelaunchTests {
     struct OpenFailed: Error {}

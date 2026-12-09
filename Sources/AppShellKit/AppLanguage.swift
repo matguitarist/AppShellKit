@@ -34,6 +34,11 @@ public struct AppLanguage: Hashable, Sendable {
     /// The app's own choice. Read from its own defaults domain: UserDefaults.standard also answers with the Mac's
     /// language list, which would hide "follow macOS".
     public static var current: AppLanguage {
+        launch.capture()
+        return stored
+    }
+
+    private static var stored: AppLanguage {
         let domain = UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")
         return chosen(stored: domain?[key] as? [String], among: available)
     }
@@ -49,8 +54,14 @@ public struct AppLanguage: Hashable, Sendable {
         return AppLanguage(code: match)
     }
 
-    /// What this run of the app uses (the setting can change after launch).
-    public static let atLaunch = current
+    /// What this run of the app uses (the setting can change after launch). Kept from the first time the app reads
+    /// its language (`current`, `atLaunch`, the picker) or saves one (`apply()`), so a choice saved during this
+    /// run never becomes the launch language.
+    public static var atLaunch: AppLanguage {
+        launch.value
+    }
+
+    static let launch = LaunchLanguage { stored }
 
     /// The language macOS would pick for the app, by name ("Français").
     public static var systemName: String {
@@ -62,7 +73,12 @@ public struct AppLanguage: Hashable, Sendable {
 
     /// Saves the choice for the next launch. Test and snapshot runs never change the real setting.
     public func apply(defaults: UserDefaults = .standard) {
-        guard !AppShell.isTestRun() else { return }
+        apply(defaults: defaults, launch: Self.launch, isTestRun: AppShell.isTestRun())
+    }
+
+    func apply(defaults: UserDefaults, launch: LaunchLanguage, isTestRun: Bool) {
+        launch.capture()
+        guard !isTestRun else { return }
         if let code {
             defaults.set([code], forKey: Self.key)
         } else {
@@ -119,5 +135,29 @@ public extension Locale {
         let identifier = match ?? localization
         guard Locale(identifier: identifier).region == nil, let region, !region.isEmpty else { return identifier }
         return identifier + "-" + region
+    }
+}
+
+/// A language read once, then kept.
+final class LaunchLanguage: @unchecked Sendable {
+    private let lock = NSLock()
+    private let read: () -> AppLanguage
+    private var stored: AppLanguage?
+
+    init(read: @escaping () -> AppLanguage) {
+        self.read = read
+    }
+
+    var value: AppLanguage {
+        lock.withLock {
+            if let stored { return stored }
+            let value = read()
+            stored = value
+            return value
+        }
+    }
+
+    func capture() {
+        _ = value
     }
 }

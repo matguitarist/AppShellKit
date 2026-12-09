@@ -1,5 +1,15 @@
 # Fix log
 
+## 2026-12-09 No Restart Now after the app saved a language before showing the picker
+
+Symptom: an app whose model saved a new language (`language.apply()`) before Settings first opened showed no
+"The new language applies after a restart." line and no Restart Now, though the window was still in the old language.
+Cause: `AppLanguage.atLaunch` was a `static let`, read the first time something asked for it, so it took whatever
+was saved by then, not what the app started with.
+Fix: `LaunchLanguage` keeps the language from the first read of `current` or `atLaunch`, and `apply()` reads
+it before saving.
+Rule: A value that means "as it was at launch" must be read before anything can change it, never on first use.
+
 ## 2026-12-09 Dates in Canadian French came out as France's
 
 Symptom: with "Français (Canada)" in the language list, `Text(date, format: .dateTime.locale(.app))` showed France's
