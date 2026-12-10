@@ -41,6 +41,36 @@
           }
         }
       }
+    },
+    "Search Help": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher dans l’aide"
+          }
+        }
+      }
+    },
+    "Choose a Topic": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir une rubrique"
+          }
+        }
+      }
+    },
+    "%@ Help": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aide de %@"
+          }
+        }
+      }
     }
   }
 }
