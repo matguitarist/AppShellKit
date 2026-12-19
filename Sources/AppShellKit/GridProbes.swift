@@ -3,7 +3,7 @@ import SwiftUI
 // The layout checks every app shares. A view marks itself with gridArea or gridProbe; in a snapshot run
 // (APP_SNAPSHOT) or with APP_GRID=1, each one's frame is kept, written next to each snapshot as
 // <page>-<mode>-layout.json for tools/check-layout.swift, and drawn over the window by GridOverlay.
-// The app keeps its own spacing scale (Space, Radius) in its UI/Grid.swift.
+// The app keeps its own spacing scale (Space) in its UI/Grid.swift; the corner radii (Radius) are the kit's.
 
 public extension View {
     /// Marks an area (a page, a card, a sheet). Probes inside it must sit on the grid and at least `inset` from its

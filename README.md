@@ -7,7 +7,7 @@ Sparkle updater, the System / English / Français language choice, and window be
 
 - **AppShellKit**: `AppLanguage` (the app's own language, read from and saved to its own defaults domain, relaunch),
   `LanguagePicker` (the Language section of Settings), `noInitialFocus()` and `fitsContent(max:)`, the layout
-  probes (`gridArea`, `gridProbe`, `GridProbes`, `GridOverlay`), `Locale.app`,
+  probes (`gridArea`, `gridProbe`, `GridProbes`, `GridOverlay`), the corner radii (`Radius`), `Locale.app`,
   `AppShell.isTestRun`, `AppShell.isSnapshotRun`. No Sparkle.
 - **AppShellUpdates**: `AppUpdater` (Sparkle, off without a key and a feed, in a test run, or in Debug; a relaunch
   waits while the app is busy), `UpdatesSection` and `CheckForUpdatesButton`. Re-exports AppShellKit.
@@ -109,6 +109,22 @@ SnapshotRun.requested(layout: { GridProbes.shared.write(to: $0.path, window: $1)
 Probes only record in a snapshot run (`APP_SNAPSHOT` set to a folder, `AppShell.isSnapshotRun`; empty is no run) or
 with `APP_GRID=1`; otherwise they cost nothing.
 `tools/check-layout.swift` reads the files.
+
+## Corner radii
+
+```swift
+Text(note).padding(Space.md)
+    .background(.quaternary, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+```
+
+| `Radius` | pt | For |
+| --- | --- | --- |
+| `control` | 8 | small controls, pills, swatches |
+| `banner` | 12 | banners |
+| `card` | 16 | cards on a page |
+
+Every app uses this one scale, so a card has the same corners in each. An app that still has its own `enum Radius`
+in `UI/Grid.swift` keeps using it (its own type wins); deleting it moves the app to the kit's scale.
 
 ## Tests
 

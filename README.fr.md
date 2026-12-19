@@ -8,7 +8,7 @@ fenêtres.
 
 - **AppShellKit** : `AppLanguage` (la langue de l’app, lue et enregistrée dans son propre domaine, relance),
   `LanguagePicker` (la section Langue des Réglages), `noInitialFocus()` et `fitsContent(max:)`, les sondes de
-  mise en page (`gridArea`, `gridProbe`, `GridProbes`, `GridOverlay`), `Locale.app`,
+  mise en page (`gridArea`, `gridProbe`, `GridProbes`, `GridOverlay`), les rayons d’angle (`Radius`), `Locale.app`,
   `AppShell.isTestRun`, `AppShell.isSnapshotRun`. Sans Sparkle.
 - **AppShellUpdates** : `AppUpdater` (Sparkle, éteint sans clé ni flux, dans une exécution de test ou en Debug,
   relance différée tant que l’app est occupée), `UpdatesSection` et `CheckForUpdatesButton`. Réexporte AppShellKit.
@@ -112,6 +112,23 @@ SnapshotRun.requested(layout: { GridProbes.shared.write(to: $0.path, window: $1)
 Les sondes n’enregistrent que pendant une capture d’écrans (`APP_SNAPSHOT` qui nomme un dossier,
 `AppShell.isSnapshotRun` ; vide, ce n’est pas une capture) ou avec `APP_GRID=1` ; sinon, elles ne coûtent rien.
 `tools/check-layout.swift` lit les fichiers.
+
+## Rayons d’angle
+
+```swift
+Text(note).padding(Space.md)
+    .background(.quaternary, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+```
+
+| `Radius` | pt | Pour |
+| --- | --- | --- |
+| `control` | 8 | petits contrôles, pastilles, échantillons |
+| `banner` | 12 | bannières |
+| `card` | 16 | cartes d’une page |
+
+Toutes les apps utilisent cette seule échelle, pour qu’une carte ait les mêmes angles partout. Une app qui garde son
+propre `enum Radius` dans `UI/Grid.swift` continue de l’utiliser (son type passe en premier) ; le supprimer fait
+passer l’app à l’échelle du kit.
 
 ## Tests
 
