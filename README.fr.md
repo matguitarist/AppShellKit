@@ -8,7 +8,8 @@ fenêtres.
 
 - **AppShellKit** : `AppLanguage` (la langue de l’app, lue et enregistrée dans son propre domaine, relance),
   `LanguagePicker` (la section Langue des Réglages), `noInitialFocus()` et `fitsContent(max:)`, les sondes de
-  mise en page (`gridArea`, `gridProbe`, `GridProbes`, `GridOverlay`), `Locale.app`,
+  mise en page (`gridArea`, `gridProbe`, `GridProbes`, `GridOverlay`), `HelpWindowView` / `HelpArticle` /
+  `HelpWindowCommands` (fenêtre d’aide partagée avec recherche), `Locale.app`,
   `AppShell.isTestRun`, `AppShell.isSnapshotRun`. Sans Sparkle.
 - **AppShellUpdates** : `AppUpdater` (Sparkle, éteint sans clé ni flux, dans une exécution de test ou en Debug,
   relance différée tant que l’app est occupée), `UpdatesSection` et `CheckForUpdatesButton`. Réexporte AppShellKit.
@@ -20,7 +21,7 @@ macOS 14 ou plus récent (`fitsContent` : macOS 15). Anglais et français.
 SwiftPM (`Package.swift`) :
 
 ```swift
-.package(url: "https://github.com/matguitarist/AppShellKit", from: "0.3.0"),
+.package(url: "https://github.com/matguitarist/AppShellKit", from: "0.4.1"),
 // dans la cible de l’app :
 .product(name: "AppShellUpdates", package: "AppShellKit"),   // ou "AppShellKit" pour une app sans Sparkle
 ```
@@ -31,7 +32,7 @@ XcodeGen (`project.yml`) :
 packages:
   AppShellKit:
     url: https://github.com/matguitarist/AppShellKit
-    from: 0.3.0
+    from: 0.4.1
 targets:
   App:
     dependencies:
@@ -98,6 +99,20 @@ vérification met à jour « Dernière vérification », et l’interrupteur s
 ContentView().noInitialFocus()          // pas d’anneau de focus avant un clic ou Tab
 Form { … }.fitsContent(max: 560)        // une page de Réglages aussi haute que son contenu
 ```
+
+## Fenêtre d’aide
+
+```swift
+WindowGroup { ContentView() }
+    .commands { HelpWindowCommands(appName: "MonApp") }
+
+Window("Aide de MonApp", id: HelpWindowView.windowID) {
+    HelpWindowView(appName: "MonApp", articles: MonAide.articles)
+}
+```
+
+Chaque `HelpArticle` contient des `HelpSectionContent` (titres, paragraphes et puces en Markdown en ligne, et lignes
+`HelpShortcut`), avec une barre latérale filtrable et une interface en anglais et en français.
 
 ## Sondes de mise en page
 

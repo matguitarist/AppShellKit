@@ -7,7 +7,8 @@ Sparkle updater, the System / English / Français language choice, and window be
 
 - **AppShellKit**: `AppLanguage` (the app's own language, read from and saved to its own defaults domain, relaunch),
   `LanguagePicker` (the Language section of Settings), `noInitialFocus()` and `fitsContent(max:)`, the layout
-  probes (`gridArea`, `gridProbe`, `GridProbes`, `GridOverlay`), `Locale.app`,
+  probes (`gridArea`, `gridProbe`, `GridProbes`, `GridOverlay`), `HelpWindowView` / `HelpArticle` /
+  `HelpWindowCommands` (shared searchable Help window), `Locale.app`,
   `AppShell.isTestRun`, `AppShell.isSnapshotRun`. No Sparkle.
 - **AppShellUpdates**: `AppUpdater` (Sparkle, off without a key and a feed, in a test run, or in Debug; a relaunch
   waits while the app is busy), `UpdatesSection` and `CheckForUpdatesButton`. Re-exports AppShellKit.
@@ -19,7 +20,7 @@ macOS 14 or later (`fitsContent`: macOS 15). English and French.
 SwiftPM (`Package.swift`):
 
 ```swift
-.package(url: "https://github.com/matguitarist/AppShellKit", from: "0.3.0"),
+.package(url: "https://github.com/matguitarist/AppShellKit", from: "0.4.1"),
 // in the app target:
 .product(name: "AppShellUpdates", package: "AppShellKit"),   // or "AppShellKit" for an app without Sparkle
 ```
@@ -30,7 +31,7 @@ XcodeGen (`project.yml`):
 packages:
   AppShellKit:
     url: https://github.com/matguitarist/AppShellKit
-    from: 0.3.0
+    from: 0.4.1
 targets:
   App:
     dependencies:
@@ -95,6 +96,20 @@ Sparkle's own prompt.
 ContentView().noInitialFocus()          // no focus ring until a click or Tab
 Form { … }.fitsContent(max: 560)        // a Settings page as tall as its content
 ```
+
+## Help window
+
+```swift
+WindowGroup { ContentView() }
+    .commands { HelpWindowCommands(appName: "MyApp") }
+
+Window("MyApp Help", id: HelpWindowView.windowID) {
+    HelpWindowView(appName: "MyApp", articles: MyHelp.articles)
+}
+```
+
+Each `HelpArticle` holds `HelpSectionContent` (headings, inline-Markdown paragraphs and bullets, and `HelpShortcut`
+rows) with a searchable sidebar and English/French chrome.
 
 ## Layout probes
 

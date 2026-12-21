@@ -30,4 +30,10 @@ struct HelpWindowTests {
         #expect(sample.matches("open archive"))
         #expect(!sample.matches("unrelated-term"))
     }
+
+    @Test func markdownPreservesLiteralPercentAndParsesInlineFormatting() {
+        let parsed = HelpWindowView.markdownAttributed("Save **100%** of `%@` files.")
+        #expect(parsed != nil)
+        #expect(String(parsed!.characters) == "Save 100% of %@ files.")
+    }
 }

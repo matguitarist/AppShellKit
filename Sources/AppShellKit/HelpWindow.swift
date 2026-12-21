@@ -118,7 +118,7 @@ public struct HelpWindowView: View {
                                         .padding(.top, 4)
                                 }
                                 ForEach(section.paragraphs, id: \.self) { para in
-                                    Text(LocalizedStringKey(para))
+                                    Self.markdownText(para)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
                                 if !section.bullets.isEmpty {
@@ -126,7 +126,7 @@ public struct HelpWindowView: View {
                                         ForEach(section.bullets, id: \.self) { item in
                                             HStack(alignment: .firstTextBaseline, spacing: 8) {
                                                 Text("•").foregroundStyle(.secondary)
-                                                Text(LocalizedStringKey(item))
+                                                Self.markdownText(item)
                                                     .fixedSize(horizontal: false, vertical: true)
                                             }
                                         }
@@ -172,6 +172,20 @@ public struct HelpWindowView: View {
         .navigationTitle(String(localized: "\(appName) Help", bundle: .module))
         .frame(minWidth: 720, minHeight: 480)
         .noInitialFocus()
+    }
+
+    nonisolated static func markdownAttributed(_ text: String) -> AttributedString? {
+        try? AttributedString(
+            markdown: text,
+            options: AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        )
+    }
+
+    private static func markdownText(_ text: String) -> Text {
+        if let attributed = markdownAttributed(text) {
+            return Text(attributed)
+        }
+        return Text(verbatim: text)
     }
 }
 

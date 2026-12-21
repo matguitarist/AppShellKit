@@ -49,8 +49,8 @@ private struct WindowHook: NSViewRepresentable {
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            guard let window else { return }
             NotificationCenter.default.removeObserver(self)
+            guard let window else { return }
             clear(window)
             // A closed window keeps its views. Clear again when it opens next time.
             NotificationCenter.default.addObserver(self, selector: #selector(willClose),
