@@ -21,11 +21,16 @@ struct AppUpdaterTests {
         #expect(!AppUpdater.isReady(info: info, bundleURL: app, env: [:]))
     }
 
-    @Test func offWithoutAFeedUnlessATestFeedIsGiven() {
+    @Test func offWithoutAFeedUnlessAValidTestFeedIsGiven() {
         var info = ready
         info["SUFeedURL"] = nil
         #expect(!AppUpdater.isReady(info: info, bundleURL: app, env: [:]))
         #expect(AppUpdater.isReady(info: info, bundleURL: app, env: ["APP_FEED_URL": "http://127.0.0.1:8000/appcast.xml"]))
+        // Invalid APP_FEED_URL values must also fail isRealFeed validation.
+        for bad in ["", "not-a-url", "__FEED__", "ftp://example.com/appcast.xml", "https://example.com/__REPO__/appcast.xml"] {
+            #expect(!AppUpdater.isReady(info: info, bundleURL: app, env: ["APP_FEED_URL": bad]), "\(bad)")
+            #expect(AppUpdater.testFeed(env: ["APP_FEED_URL": bad]) == nil, "\(bad)")
+        }
     }
 
     @Test func offWithAPlaceholderFeed() {
@@ -43,6 +48,28 @@ struct AppUpdaterTests {
 
     @Test func offInATestRun() {
         #expect(!AppUpdater.isReady(info: ready, bundleURL: app, env: ["APP_STORE": "/tmp/x.store"]))
+    }
+
+    @Test func updatesSectionNoteSupportsDefaultAndCustomSource() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let earlier = now.addingTimeInterval(-3600)
+
+        let off = UpdatesSection.noteText(isAvailable: false, lastCheck: nil, sourceNote: nil, now: now, locale: Locale(identifier: "en_US"))
+        #expect(off.contains("off in this build"))
+
+        let defaultNoCheck = UpdatesSection.noteText(isAvailable: true, lastCheck: nil, sourceNote: nil, now: now, locale: Locale(identifier: "en_US"))
+        #expect(defaultNoCheck.contains("GitHub"))
+
+        let defaultWithCheck = UpdatesSection.noteText(isAvailable: true, lastCheck: earlier, sourceNote: nil, now: now, locale: Locale(identifier: "en_US"))
+        #expect(defaultWithCheck.contains("GitHub"))
+        #expect(defaultWithCheck.contains("Last checked"))
+
+        let customNoCheck = UpdatesSection.noteText(isAvailable: true, lastCheck: nil, sourceNote: "Checks updates.example.com.", now: now, locale: Locale(identifier: "en_US"))
+        #expect(customNoCheck == "Checks updates.example.com.")
+
+        let customWithCheck = UpdatesSection.noteText(isAvailable: true, lastCheck: earlier, sourceNote: "Checks updates.example.com.", now: now, locale: Locale(identifier: "en_US"))
+        #expect(customWithCheck.hasPrefix("Checks updates.example.com. "))
+        #expect(customWithCheck.contains("Last checked"))
     }
 }
 
@@ -95,6 +122,70 @@ struct UpdaterRefreshTests {
         #expect(updater.canCheckForUpdates)
         #expect(changes({ _ = updater.canCheckForUpdates }, after: { fake.canCheckForUpdates = false }))
         #expect(!updater.canCheckForUpdates)
+    }
+
+    @Test func notifyIdleTriggersPostponedRelaunchImmediatelyWithoutDuplicates() {
+        @MainActor final class State { var busy = true }
+        let state = State()
+        let fake = FakeUpdater()
+        let updater = AppUpdater(settings: fake)
+        updater.isBusy = { state.busy }
+
+        var firstFired = 0
+        var secondFired = 0
+        #expect(updater.postponeRelaunch { firstFired += 1 })
+        // A second postponement replaces the first handler and cancels any prior polling loop.
+        #expect(updater.postponeRelaunch { secondFired += 1 })
+        #expect(updater.hasPendingRelaunch)
+
+        // Still busy: notifyIdle must not run the relaunch yet.
+        updater.notifyIdle()
+        #expect(firstFired == 0)
+        #expect(secondFired == 0)
+        #expect(updater.hasPendingRelaunch)
+
+        // Idle: notifyIdle immediately invokes the latest handler once.
+        state.busy = false
+        updater.notifyIdle()
+        #expect(firstFired == 0)
+        #expect(secondFired == 1)
+        #expect(!updater.hasPendingRelaunch)
+
+        // Repeated notifyIdle is a no-op.
+        updater.notifyIdle()
+        #expect(secondFired == 1)
+    }
+
+    @Test func idlePollingRunsPostponedRelaunchOnceIdle() async {
+        @MainActor final class State { var busy = true }
+        let state = State()
+        let previousInterval = AppUpdater.pollInterval
+        AppUpdater.pollInterval = .milliseconds(20)
+        defer { AppUpdater.pollInterval = previousInterval }
+
+        let fake = FakeUpdater()
+        let updater = AppUpdater(settings: fake)
+        updater.isBusy = { state.busy }
+
+        var fired = 0
+        #expect(updater.postponeRelaunch { fired += 1 })
+        try? await Task.sleep(for: .milliseconds(40))
+        #expect(fired == 0)
+
+        state.busy = false
+        try? await Task.sleep(for: .milliseconds(80))
+        #expect(fired == 1)
+        #expect(!updater.hasPendingRelaunch)
+    }
+
+    @Test func postponeRelaunchReturnsFalseWhenNotBusy() {
+        let fake = FakeUpdater()
+        let updater = AppUpdater(settings: fake)
+        updater.isBusy = { false }
+        var fired = false
+        #expect(!updater.postponeRelaunch { fired = true })
+        #expect(!fired)
+        #expect(!updater.hasPendingRelaunch)
     }
 }
 

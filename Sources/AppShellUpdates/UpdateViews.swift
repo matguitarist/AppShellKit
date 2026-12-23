@@ -5,16 +5,28 @@ import SwiftUI
 /// "Last checked" follow Sparkle while the window is open.
 ///
 ///     Form { UpdatesSection() }
+///     Form { UpdatesSection(sourceNote: "Checks once a day on example.com.") }
 public struct UpdatesSection: View {
     @State private var updater = AppUpdater.shared
+    private let sourceNote: String?
 
-    public init() {}
+    /// - Parameter sourceNote: Optional custom localized description of where updates come from. When `nil`,
+    ///   uses the default `"Looks once a day for a new version on GitHub."` (and its French equivalent).
+    public init(sourceNote: String? = nil) {
+        self.sourceNote = sourceNote
+    }
 
     public var body: some View {
         Section {
             Toggle(isOn: $updater.automaticallyChecks) {
                 Text("Check for updates automatically", bundle: .module)
-                Text(note)
+                if updater.isAvailable, let last = updater.lastCheck {
+                    TimelineView(.periodic(from: .now, by: 60)) { context in
+                        Text(Self.noteText(isAvailable: true, lastCheck: last, sourceNote: sourceNote, now: context.date))
+                    }
+                } else {
+                    Text(Self.noteText(isAvailable: updater.isAvailable, lastCheck: nil, sourceNote: sourceNote))
+                }
             }
             .disabled(!updater.isAvailable)
             LabeledContent {
@@ -32,14 +44,28 @@ public struct UpdatesSection: View {
         }
     }
 
-    private var note: String {
-        guard updater.isAvailable else {
+    nonisolated static func noteText(
+        isAvailable: Bool,
+        lastCheck: Date?,
+        sourceNote: String?,
+        now: Date = .now,
+        locale: Locale = .app
+    ) -> String {
+        guard isAvailable else {
             return String(localized: "Updates are off in this build.", bundle: .module)
         }
-        guard let last = updater.lastCheck else {
-            return String(localized: "Looks once a day for a new version on GitHub.", bundle: .module)
+        guard let lastCheck else {
+            return sourceNote ?? String(localized: "Looks once a day for a new version on GitHub.", bundle: .module)
         }
-        let when = last.formatted(.relative(presentation: .named).locale(.app))
+        let formatter = RelativeDateTimeFormatter()
+        formatter.locale = locale
+        formatter.unitsStyle = .full
+        formatter.dateTimeStyle = .named
+        let when = formatter.localizedString(for: lastCheck, relativeTo: now)
+        if let sourceNote {
+            let suffix = String(localized: "Last checked \(when).", bundle: .module)
+            return "\(sourceNote) \(suffix)"
+        }
         return String(localized: "Looks once a day for a new version on GitHub. Last checked \(when).", bundle: .module)
     }
 }

@@ -52,6 +52,16 @@
         }
       }
     },
+    "Last checked %@.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dernière vérification %@."
+          }
+        }
+      }
+    },
     "Version %@": {
       "localizations": {
         "fr": {

@@ -18,7 +18,7 @@ public extension View {
 }
 
 @available(macOS 15, *)
-private struct FitsContent: ViewModifier {
+struct FitsContent: ViewModifier {
     var max: CGFloat
     @State private var height: CGFloat?
 
@@ -29,10 +29,66 @@ private struct FitsContent: ViewModifier {
             .onScrollGeometryChange(for: CGFloat.self) { geometry in
                 geometry.contentSize.height.rounded(.up)
             } action: { _, new in
-                if abs(new - (height ?? 0)) >= 1 { height = new }
+                let updated = Self.nextHeight(current: height, measured: new)
+                if updated != height { height = updated }
             }
             .frame(height: height.map { min($0, max) })
             .scrollBounceBehavior(.basedOnSize)
+    }
+
+    /// Computes the next height while ignoring transient `<= 0` measurements (such as empty dynamic `List`/`Form`
+    /// transitions) so content never collapses to zero permanently.
+    nonisolated static func nextHeight(current: CGFloat?, measured: CGFloat) -> CGFloat? {
+        guard measured.isFinite else { return current }
+        let rounded = measured.rounded(.up)
+        guard rounded > 0 else { return current }
+        if let current, abs(rounded - current) < 1 { return current }
+        return rounded
+    }
+}
+
+/// Focus-clearing decision helpers for `noInitialFocus()`, exposed internally for unit tests.
+@MainActor
+enum FocusBehavior {
+    /// Returns true when `view` (or an immediate ancestor control) is an editable text input.
+    static func isEditableTextInput(_ view: NSView?) -> Bool {
+        var current = view
+        while let candidate = current {
+            if let textView = candidate as? NSTextView, textView.isEditable {
+                return true
+            }
+            if let textField = candidate as? NSTextField, textField.isEditable {
+                return true
+            }
+            current = candidate.superview
+        }
+        return false
+    }
+
+    /// Returns true if `noInitialFocus()` should clear the window's first responder.
+    /// Avoids stripping focus when the user clicked directly inside an editable text field in `window`.
+    static func shouldClearFocus(for window: NSWindow, event: NSEvent?) -> Bool {
+        guard let event else { return true }
+        let isMouseClick: Bool
+        switch event.type {
+        case .leftMouseDown, .rightMouseDown, .otherMouseDown:
+            isMouseClick = true
+        default:
+            isMouseClick = false
+        }
+        guard isMouseClick, event.window === window || event.windowNumber == window.windowNumber else {
+            return true
+        }
+        if let contentView = window.contentView {
+            let pointInContent = contentView.convert(event.locationInWindow, from: nil)
+            if isEditableTextInput(contentView.hitTest(pointInContent)) {
+                return false
+            }
+        }
+        if let text = window.firstResponder as? NSTextView, text.isEditable {
+            return false
+        }
+        return true
     }
 }
 
@@ -46,6 +102,10 @@ private struct WindowHook: NSViewRepresentable {
 
     final class Probe: NSView {
         private var reopened = false
+
+        deinit {
+            NotificationCenter.default.removeObserver(self)
+        }
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
@@ -69,9 +129,16 @@ private struct WindowHook: NSViewRepresentable {
             clear(window)
         }
 
-        /// AppKit picks a first control right after the window shows. Clear it after that.
+        /// AppKit picks a first control right after the window shows. Clear it after that, unless the user
+        /// clicked directly into an editable text input in this window.
         private func clear(_ window: NSWindow) {
-            DispatchQueue.main.async { window.makeFirstResponder(nil) }
+            guard FocusBehavior.shouldClearFocus(for: window, event: NSApp?.currentEvent) else { return }
+            DispatchQueue.main.async { [weak window] in
+                guard let window, FocusBehavior.shouldClearFocus(for: window, event: NSApp?.currentEvent) else {
+                    return
+                }
+                window.makeFirstResponder(nil)
+            }
         }
     }
 }

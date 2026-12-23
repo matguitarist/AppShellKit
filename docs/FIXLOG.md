@@ -73,3 +73,20 @@ Cause: GridProbes keyed its frames by kind and name only, so the second area's p
 Fix: `GridProbes.key(kind:name:area:)` adds the area; `remove` takes the area too.
 Rule: A registry key must hold every field that makes an entry distinct in its file format, not only the field
 people usually make unique.
+
+## 2026-12-23 Window-scoped probes, safer relaunch, and hardened AppShellKit primitives
+
+Symptom: simultaneous windows (main + Settings during snapshots) shared one `GridProbes` map; `GridOverlay` could
+crash on `unit <= 0` or null inset rects; `noInitialFocus()` could clear a direct click into a text field and
+missed `deinit` cleanup; `FitsContent` could collapse to `0` on transient empty states; `AppLanguage.relaunch()`
+spawned a second copy before termination was confirmed; `Locale.appIdentifier` broke BCP-47 extensions; `AppUpdater`
+accepted malformed `APP_FEED_URL` and could spawn duplicate idle polling tasks.
+Cause: missing window scoping, unguarded geometry/lifecycle/locale edge cases, and eager relaunch/polling loops.
+Fix: scoped `GridProbes` by `NSWindow.windowNumber` with guarded `GridOverlay` geometry; guarded `noInitialFocus`
+against text-input clicks and added `deinit` cleanup plus `FitsContent` zero-height guard; switched `relaunch()` to
+`willTerminateNotification` with a PID-waiting detached helper and cancellation disarm; used `Locale.Components`
+for `Locale.appIdentifier` and stripped app overrides in `systemName`; pre-parsed Help Markdown with unique stable
+IDs and `HelpNavigation` deep-linking; validated `APP_FEED_URL` via `isRealFeed`, deduplicated `AppUpdater` idle
+polling with `notifyIdle()`, and added `AppShellDesign` for shared theme/grid/components/Appearance/commands.
+Rule: Scope global UI registries by window, confirm termination before spawning replacements, use `Locale.Components`
+for BCP-47 edits, and validate environment overrides with the same rules as Info.plist values.

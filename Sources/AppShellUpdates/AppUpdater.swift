@@ -24,6 +24,9 @@ public final class AppUpdater: NSObject {
 
     public static let shared = AppUpdater()
 
+    /// How often a postponed relaunch checks `isBusy` when the host app hasn't called `notifyIdle()`.
+    static var pollInterval: Duration = .seconds(2)
+
     /// Sparkle is running: the Updates settings and the menu item work.
     public let isAvailable: Bool
     /// False while Sparkle is already checking or installing.
@@ -34,13 +37,17 @@ public final class AppUpdater: NSObject {
     private var checksAutomatically = false
 
     /// True while the app is in the middle of something an update must not cut off (changing a phone, a running
-    /// game). A relaunch to install then waits until it's false.
+    /// game). A relaunch to install then waits until it's false. Call `notifyIdle()` when the work finishes to
+    /// install immediately instead of waiting for the next poll.
     @ObservationIgnored public var isBusy: @MainActor () -> Bool = { false }
 
     @ObservationIgnored private var controller: SPUStandardUpdaterController?
     @ObservationIgnored private var settings: (any NSObject & UpdaterSettings)?
     @ObservationIgnored private var observer: KeyObserver?
     @ObservationIgnored private var pendingRelaunch: (() -> Void)?
+    @ObservationIgnored private var idlePollTask: Task<Void, Never>?
+
+    var hasPendingRelaunch: Bool { pendingRelaunch != nil }
 
     private override init() {
         isAvailable = Self.isAllowed && Self.isReady(info: Bundle.main.infoDictionary ?? [:], bundleURL: Bundle.main.bundleURL)
@@ -76,8 +83,8 @@ public final class AppUpdater: NSObject {
     }
 
     /// Whether Sparkle can work for this app: a real public key (not empty, not a "__KEY__" placeholder), a feed
-    /// (Info.plist's http or https URL with no "__FEED__" placeholder in it, or `APP_FEED_URL`), a real .app, and not
-    /// a test run.
+    /// (Info.plist's http or https URL with no "__FEED__" placeholder in it, or a valid `APP_FEED_URL`), a real
+    /// `.app`, and not a test run.
     public nonisolated static func isReady(info: [String: Any], bundleURL: URL,
                                            env: [String: String] = ProcessInfo.processInfo.environment) -> Bool {
         let key = info["SUPublicEDKey"] as? String ?? ""
@@ -109,6 +116,16 @@ public final class AppUpdater: NSObject {
         controller?.checkForUpdates(nil)
     }
 
+    /// Call when a busy operation finishes so any postponed update relaunch runs immediately instead of waiting
+    /// for the next poll interval.
+    public func notifyIdle() {
+        guard let pending = pendingRelaunch, !isBusy() else { return }
+        idlePollTask?.cancel()
+        idlePollTask = nil
+        pendingRelaunch = nil
+        pending()
+    }
+
     /// Sparkle's own setting, kept in the app's defaults. Follows Sparkle when it changes elsewhere.
     public var automaticallyChecks: Bool {
         get { checksAutomatically }
@@ -119,21 +136,37 @@ public final class AppUpdater: NSObject {
         }
     }
 
+    /// Returns `APP_FEED_URL` only when it is a valid http/https feed URL without template placeholders.
     nonisolated static func testFeed(env: [String: String] = ProcessInfo.processInfo.environment) -> String? {
-        let feed = env["APP_FEED_URL"]
-        return feed?.isEmpty == false ? feed : nil
+        guard let feed = env["APP_FEED_URL"], isRealFeed(feed) else { return nil }
+        return feed
     }
 
-    private func relaunchWhenIdle() {
-        guard let pending = pendingRelaunch else { return }
-        if isBusy() {
-            Task { @MainActor in
-                try? await Task.sleep(for: .seconds(2))
-                self.relaunchWhenIdle()
+    @discardableResult
+    func postponeRelaunch(_ handler: @escaping () -> Void) -> Bool {
+        guard isBusy() else { return false }
+        pendingRelaunch = handler
+        scheduleIdlePoll()
+        return true
+    }
+
+    private func scheduleIdlePoll() {
+        idlePollTask?.cancel()
+        idlePollTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: Self.pollInterval)
+                guard !Task.isCancelled, let self else { return }
+                guard let pending = self.pendingRelaunch else {
+                    self.idlePollTask = nil
+                    return
+                }
+                if !self.isBusy() {
+                    self.idlePollTask = nil
+                    self.pendingRelaunch = nil
+                    pending()
+                    return
+                }
             }
-        } else {
-            pendingRelaunch = nil
-            pending()
         }
     }
 }
@@ -178,13 +211,17 @@ extension AppUpdater: SPUUpdaterDelegate {
 
     public nonisolated func updater(_ updater: SPUUpdater, shouldPostponeRelaunchForUpdate item: SUAppcastItem,
                                     untilInvokingBlock installHandler: @escaping () -> Void) -> Bool {
-        // Sparkle calls this on the main thread and hands the block over to be called later, on the main thread too.
         nonisolated(unsafe) let handler = installHandler
-        return MainActor.assumeIsolated {
-            guard isBusy() else { return false }
-            pendingRelaunch = handler
-            relaunchWhenIdle()
-            return true
+        if Thread.isMainThread {
+            return MainActor.assumeIsolated {
+                postponeRelaunch(handler)
+            }
+        } else {
+            return DispatchQueue.main.sync {
+                MainActor.assumeIsolated {
+                    postponeRelaunch(handler)
+                }
+            }
         }
     }
 }
