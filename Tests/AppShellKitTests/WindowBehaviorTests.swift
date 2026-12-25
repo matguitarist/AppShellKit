@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import SwiftUI
 import Testing
 @testable import AppShellKit
 
@@ -18,6 +19,36 @@ import Testing
             #expect(FitsContent.nextHeight(current: 241, measured: 240.6) == 241)
             #expect(FitsContent.nextHeight(current: 241, measured: 312) == 312)
         }
+    }
+
+    /// The scroll view a page sits in, laid out in a window of the given height.
+    private func scrollView(pageHeight: CGFloat, windowHeight: CGFloat) throws -> (host: NSView, scroll: NSScrollView) {
+        let host = NSHostingView(rootView: Color.clear.frame(width: 100, height: pageHeight).scrollsWhenTall())
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: windowHeight),
+                              styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        host.sizingOptions = [.minSize]
+        window.contentView = host
+        window.setContentSize(NSSize(width: 300, height: windowHeight))
+        host.layoutSubtreeIfNeeded()
+        func find(_ view: NSView) -> NSScrollView? {
+            (view as? NSScrollView) ?? view.subviews.lazy.compactMap(find).first
+        }
+        return (host, try #require(find(host)))
+    }
+
+    @Test func scrollsWhenTallKeepsATallPageOutOfTheWindowsSmallestHeight() throws {
+        let plain = NSHostingView(rootView: Color.clear.frame(width: 100, height: 2000))
+        #expect(plain.fittingSize.height == 2000)
+        let (host, scroll) = try scrollView(pageHeight: 2000, windowHeight: 400)
+        #expect(host.fittingSize.height < 400)
+        #expect(scroll.frame.height == 400)
+        #expect(try #require(scroll.documentView).frame.height == 2000)
+    }
+
+    @Test func scrollsWhenTallFillsTheWindowWithAShortPage() throws {
+        let (_, scroll) = try scrollView(pageHeight: 120, windowHeight: 400)
+        #expect(try #require(scroll.documentView).frame.height == 400)
     }
 
     @Test func editableTextInputDetectionDistinguishesLabelsFromInputs() {

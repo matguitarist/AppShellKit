@@ -7,7 +7,7 @@ niveau à la main) : la mise à jour Sparkle, le choix de langue Système / Eng
 fenêtres, les sondes de mise en page, la fenêtre d’aide et le système de design partagé.
 
 - **AppShellKit** : `AppLanguage` (la langue de l’app, lue et enregistrée dans son propre domaine, relance sûre),
-  `LanguagePicker` (la section Langue des Réglages), `noInitialFocus()` et `fitsContent(max:)`, les sondes de
+  `LanguagePicker` (la section Langue des Réglages), `noInitialFocus()`, `fitsContent(max:)` et `scrollsWhenTall()`, les sondes de
   mise en page par fenêtre (`gridArea`, `gridProbe`, `GridProbes`, `GridOverlay`), `HelpWindowView` /
   `HelpArticle` / `HelpNavigation` / `HelpWindowCommands` (fenêtre d’aide partagée avec recherche et liens
   profonds), `Locale.app`, `AppShell.isTestRun`, `AppShell.isSnapshotRun`. Sans Sparkle.
@@ -135,6 +135,7 @@ ou https sans `__FEED__`) ou un `APP_FEED_URL` valide, une vraie `.app`, sans `A
 ```swift
 ContentView().noInitialFocus()          // pas d’anneau de focus avant un clic ou Tab (préserve un clic dans un champ texte)
 Form { … }.fitsContent(max: 560)        // une page de Réglages aussi haute que son contenu (ignore les retours transitoires à 0)
+VStack { … }.scrollsWhenTall()          // une page centrée qui défile si la fenêtre est trop basse, sans pousser la barre latérale
 ```
 
 ## Fenêtre d’aide

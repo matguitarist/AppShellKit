@@ -9,11 +9,29 @@ public extension View {
         background(WindowHook())
     }
 
+    /// A page centred in the window that scrolls when the window is too short for it. Use it on a page outside a
+    /// List or Form that can grow (a banner, an error). Without it, the page's height becomes the window's smallest
+    /// height: the columns are laid out taller than the window, and the sidebar slides under the toolbar or goes blank.
+    func scrollsWhenTall() -> some View {
+        modifier(ScrollsWhenTall())
+    }
+
     /// Sizes a Form, List, or ScrollView to its content, up to `max` points. A Settings page or sheet then grows
     /// to fit, and scrolls only when its content is taller than `max`.
     @available(macOS 15, *)
     func fitsContent(max: CGFloat = 640) -> some View {
         modifier(FitsContent(max: max))
+    }
+}
+
+struct ScrollsWhenTall: ViewModifier {
+    func body(content: Content) -> some View {
+        GeometryReader { proxy in
+            ScrollView {
+                content.frame(maxWidth: .infinity, minHeight: proxy.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
     }
 }
 

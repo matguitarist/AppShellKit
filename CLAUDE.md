@@ -11,7 +11,7 @@ Shared rules for how every project is laid out and named:
 ## Layout
 
 - `Sources/AppShellKit/` AppKit and SwiftUI, no Sparkle: `AppShell` (test run, snapshot run, version), `AppLanguage`,
-  `LanguagePicker`, `WindowBehavior` (`noInitialFocus`, `fitsContent`), window-scoped `GridProbes` (`gridArea`,
+  `LanguagePicker`, `WindowBehavior` (`noInitialFocus`, `fitsContent`, `scrollsWhenTall`), window-scoped `GridProbes` (`gridArea`,
   `gridProbe`, `GridOverlay`), `HelpWindowView` / `HelpArticle` / `HelpNavigation` / `HelpWindowCommands`.
   Strings in `Resources/Localizable.xcstrings`.
 - `Sources/AppShellDesign/` Shared UI design system, no Sparkle (re-exports `AppShellKit`): `Theme.swift`

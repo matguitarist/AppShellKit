@@ -7,7 +7,7 @@ Sparkle updater, the System / English / Français language choice, window behavi
 window, and the shared design system.
 
 - **AppShellKit**: `AppLanguage` (the app's own language, read from and saved to its own defaults domain, safe
-  relaunch), `LanguagePicker` (the Language section of Settings), `noInitialFocus()` and `fitsContent(max:)`,
+  relaunch), `LanguagePicker` (the Language section of Settings), `noInitialFocus()`, `fitsContent(max:)` and `scrollsWhenTall()`,
   window-scoped layout probes (`gridArea`, `gridProbe`, `GridProbes`, `GridOverlay`), `HelpWindowView` /
   `HelpArticle` / `HelpNavigation` / `HelpWindowCommands` (shared searchable Help window with deep-linking),
   `Locale.app`, `AppShell.isTestRun`, `AppShell.isSnapshotRun`. No Sparkle.
@@ -136,6 +136,7 @@ app customize the update source text while keeping the GitHub default.
 ```swift
 ContentView().noInitialFocus()          // no focus ring until a click or Tab (preserves direct clicks into text fields)
 Form { … }.fitsContent(max: 560)        // a Settings page as tall as its content (ignores transient 0-height flashes)
+VStack { … }.scrollsWhenTall()          // a centred page that scrolls in a short window, so it can't push the sidebar out
 ```
 
 ## Help window
